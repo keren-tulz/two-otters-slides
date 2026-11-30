@@ -19,6 +19,9 @@ name: Publish the scheduled carousel
 # 25 October. Cron has no notion of a timezone, so the window has to cover both.
 on:
   schedule:
+    # Early starts. Whichever of these GitHub honours holds in wait.py until the
+    # exact slot, so a post no longer depends on a run starting on the minute.
+    - cron: "17 13,14,15,16 * * 0-4"
     - cron: "*/15 16-21 * * 0-4"
     - cron: "25 */4 * * *"
   workflow_dispatch:
@@ -37,8 +40,16 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+
+      # Only scheduled runs wait. A manual run publishes whatever is due, now.
+      - name: Hold until the slot
+        if: github.event_name == 'schedule'
+        run: |
+          python3 wait.py
+          git pull --ff-only    # another run may have published while this one slept
 
       - name: Publish
         env:
