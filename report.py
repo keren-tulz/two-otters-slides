@@ -84,7 +84,8 @@ def build():
              for p in json.loads((HERE / "schedule.json").read_text())}
     if (HERE / "reels.json").exists():
         for r in json.loads((HERE / "reels.json").read_text()):
-            sched[f"reel:{r['id']}"] = {"title": r["title"]}
+            sched[f"reel:{r['id']}"] = {"title": r["title"], "at": r["at"],
+                                        "post": f"reel {r['id']}"}
 
     lines = [f"# Two Otters · week to {today:%d %b %Y}", ""]
 
@@ -122,6 +123,11 @@ def build():
             f"{num(s.get('shares'))} |",
             "",
         ]
+        link = graph(rec["media_id"], fields="permalink,media_product_type")
+        if link.get("permalink"):
+            lines += [f"{link.get('media_product_type', '')} {link['permalink']}".strip(), ""]
+        else:
+            print(f"  {key}: no permalink, {link.get('error')}")
         if s.get("follows"):
             lines += [f"Brought **{num(s['follows'])}** new followers.", ""]
 
@@ -148,8 +154,9 @@ def build():
         worst = sched.get(table[-1][1], {}).get("title")
         lines += [f"Best so far: **{best}**. Weakest: **{worst}**.", ""]
 
-    upcoming = [p for p in sched.values()
-                if datetime.datetime.fromisoformat(p["at"]).date() > today][:2]
+    upcoming = sorted((p for p in sched.values()
+                       if datetime.datetime.fromisoformat(p["at"]).date() > today),
+                      key=lambda p: p["at"])[:4]
     if upcoming:
         lines += ["## Next up", ""]
         for p in upcoming:
