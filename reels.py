@@ -176,6 +176,9 @@ if __name__ == "__main__":
         done[f"reel:{reel['id']}"] = {"media_id": media_id, "published_at": now.isoformat()}
         STATE.write_text(json.dumps(done, indent=1) + "\n")
         out += 1
+        # Left for the workflow, which turns it into an email to Keren.
+        link = call("GET", media_id, fields="permalink").get("permalink", "")
+        (HERE / "reel-live.txt").write_text(f"{reel['title']}\n{link}\n")
         # A long pause must never dump a backlog on the profile in one evening.
         break
     print(f"done: {out} reel(s)")

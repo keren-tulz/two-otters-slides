@@ -5,22 +5,44 @@ name: Check the connection
 on:
   workflow_dispatch:
     inputs:
+      email_test:
+        description: "Type yes to only send a test email, the way a published reel does."
+        required: false
       reel:
         description: "Stage one reel by id, e.g. studio-1. Leave empty for the next reel."
         required: false
+
+permissions:
+  contents: read
+  issues: write
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      - name: Send a test email
+        if: github.event.inputs.email_test == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh issue create --repo "$GITHUB_REPOSITORY" --assignee keren-tulz \
+                --title "בדיקה: כך ייראה המייל כשריל עולה" \
+                --body "זו בדיקה בלבד, שום דבר לא פורסם. כשריל יעלה יופיע כאן הקישור אליו.
+
+          @keren-tulz")
+          gh issue close "$url" --repo "$GITHUB_REPOSITORY"
+          exit 0
       - uses: actions/checkout@v4
+        if: github.event.inputs.email_test != 'yes'
       - name: Stage the next post without publishing it
+        if: github.event.inputs.email_test != 'yes'
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           CLICKUP_TOKEN: ${{ secrets.CLICKUP_TOKEN }}
         run: python3 publish.py --check
       - name: Upload the next reel without publishing it
+        if: github.event.inputs.email_test != 'yes'
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}

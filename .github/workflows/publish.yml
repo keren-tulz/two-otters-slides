@@ -32,6 +32,7 @@ on:
 
 permissions:
   contents: write               # so the run can commit published.json back
+  issues: write                 # so the run can tell Keren a reel is live
 
 concurrency:
   group: instagram-publish      # never two runs posting at once
@@ -74,6 +75,26 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: python3 reels.py
+
+      # GitHub emails the repository owner when an issue is assigned to her, so an
+      # issue per reel is an email per reel, with no mail server or password to keep.
+      # It is closed straight away so nothing piles up.
+      - name: Email Keren that the reel is live
+        if: ${{ always() && hashFiles('reel-live.txt') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title=$(sed -n 1p reel-live.txt)
+          link=$(sed -n 2p reel-live.txt)
+          url=$(gh issue create --repo "$GITHUB_REPOSITORY" --assignee keren-tulz \
+                --title "הריל עלה: $title" \
+                --body "הריל \"$title\" עלה עכשיו לאינסטגרם.
+
+          $link
+
+          @keren-tulz")
+          gh issue close "$url" --repo "$GITHUB_REPOSITORY"
+          rm reel-live.txt
 
       - name: Record what went out
         # always: a failure in one publisher must not lose the record of what the
